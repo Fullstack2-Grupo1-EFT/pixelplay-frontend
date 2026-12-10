@@ -1,0 +1,59 @@
+/* Pixel & Play: ajustes sobre Bootstrap 5. Los componentes usan las clases de Bootstrap (bg-dark, btn-info...). */
+
+:root {
+  /* Color primario (precios, botones outline): turquesa oscuro que hace juego con el acento "info" */
+  --bs-primary: #087990;
+  --bs-primary-rgb: 8, 121, 144;
+  --bs-link-color: #087990;
+  --bs-link-color-rgb: 8, 121, 144;
+  --bs-link-hover-color: #055160;
+  --bs-link-hover-color-rgb: 5, 81, 96;
+  --bs-body-bg: #f4f6f8;
+}
+
+/* Bootstrap fija los colores de cada botón en su propia clase, por eso se redefinen aquí */
+.btn-primary {
+  --bs-btn-bg: #087990;
+  --bs-btn-border-color: #087990;
+  --bs-btn-hover-bg: #055160;
+  --bs-btn-hover-border-color: #055160;
+  --bs-btn-active-bg: #055160;
+  --bs-btn-active-border-color: #055160;
+  --bs-btn-disabled-bg: #087990;
+  --bs-btn-disabled-border-color: #087990;
+  --bs-btn-focus-shadow-rgb: 8, 121, 144;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #087990;
+  --bs-btn-border-color: #087990;
+  --bs-btn-hover-bg: #087990;
+  --bs-btn-hover-border-color: #087990;
+  --bs-btn-active-bg: #055160;
+  --bs-btn-active-border-color: #055160;
+  --bs-btn-disabled-color: #087990;
+  --bs-btn-disabled-border-color: #087990;
+  --bs-btn-focus-shadow-rgb: 8, 121, 144;
+}
+
+/* Accesibilidad: el foco con teclado siempre se ve */
+:focus-visible {
+  outline: 3px solid #ffc107;
+  outline-offset: 2px;
+}
+
+/* Las tarjetas del catálogo se levantan un poco al pasar el mouse */
+.card.h-100 {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card.h-100:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.15) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.h-100 {
+    transition: none;
+  }
+}
