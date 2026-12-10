@@ -1,61 +1,56 @@
-import React from 'react';
+import { Badge, Button, Card } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+
 import { useCart } from '../context/CartContext';
-import { formatearPrecio } from '../utils/formato';
+import { estadoStock, formatearPrecio, rutaImagen, textoCorto } from '../utils/formato';
 
 export default function ProductCard({ producto }) {
-  const { agregarAlCarrito } = useCart();
+  const { agregarAlCarrito, puedeAgregar } = useCart();
 
-  const imagenPrincipal =
-    producto.imagenes && producto.imagenes.length > 0
-      ? producto.imagenes[0]
-      : 'https://via.placeholder.com/400x300?text=Pixel+%26+Play';
-
-  const sinStock = producto.stock <= 0;
+  const imagen = rutaImagen(producto.imagen || producto.imagenes?.[0]);
+  const stock = estadoStock(producto.stock);
+  const disponible = puedeAgregar(producto);
 
   return (
-    <div className="card h-100 shadow-sm border-0">
-      <img
-        src={imagenPrincipal}
-        className="card-img-top object-fit-cover"
+    <Card as="article" className="h-100 shadow-sm border-0">
+      <Card.Img
+        variant="top"
+        src={imagen}
         alt={producto.nombre}
+        className="object-fit-cover"
         style={{ height: '200px' }}
       />
-      <div className="card-body d-flex flex-column">
+      <Card.Body className="d-flex flex-column">
         {producto.categoria && (
-          <span className="badge bg-secondary align-self-start mb-2">
+          <Badge bg="secondary" className="align-self-start mb-2">
             {producto.categoria.nombre}
-          </span>
+          </Badge>
         )}
-        <h5 className="card-title">{producto.nombre}</h5>
-        <p className="card-text text-muted small flex-grow-1">
-          {producto.descripcion?.slice(0, 90)}
-          {producto.descripcion?.length > 90 ? '...' : ''}
-        </p>
+        <Card.Title as="h3" className="h5">{producto.nombre}</Card.Title>
+        <Card.Text className="text-muted small flex-grow-1">{textoCorto(producto.descripcion, 90)}</Card.Text>
 
         <div className="d-flex justify-content-between align-items-center mt-2 mb-3">
-          <span className="fs-5 fw-bold text-primary">
-            {formatearPrecio(producto.precio)}
-          </span>
-          <span className={`small ${sinStock ? 'text-danger fw-bold' : 'text-muted'}`}>
-            {sinStock ? 'Agotado' : `Stock: ${producto.stock}`}
-          </span>
+          <span className="fs-5 fw-bold text-primary">{formatearPrecio(producto.precio)}</span>
+          <Badge bg={stock.variante} text={stock.variante === 'warning' ? 'dark' : undefined}>
+            {stock.texto}
+          </Badge>
         </div>
 
         <div className="d-flex gap-2">
-          <Link to={`/productos/${producto.id}`} className="btn btn-outline-dark btn-sm flex-grow-1">
+          <Button as={Link} to={`/productos/${producto.id}`} variant="outline-dark" size="sm" className="flex-grow-1">
             Ver detalle
-          </Link>
-          <button
-            type="button"
-            className="btn btn-info btn-sm flex-grow-1 fw-semibold"
-            disabled={sinStock}
+          </Button>
+          <Button
+            variant="info"
+            size="sm"
+            className="flex-grow-1 fw-semibold"
+            disabled={!disponible}
             onClick={() => agregarAlCarrito(producto, 1)}
           >
             Agregar
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      </Card.Body>
+    </Card>
   );
 }

@@ -1,73 +1,98 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useState } from 'react';
+import { Button, Card, Container, Form } from 'react-bootstrap';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+
+import { mensajeDeError } from '../api/axiosConfig';
 import AlertaError from '../components/AlertaError';
+import { useAuth } from '../context/AuthContext';
+import { validarLogin } from '../utils/validacionesUsuario';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Si llegó desde una ruta protegida, vuelve a ella después de iniciar sesión
+  const destino = location.state?.desde || '/';
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [errores, setErrores] = useState({});
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
 
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((actual) => ({ ...actual, [name]: value }));
+    if (errores[name]) setErrores((actuales) => ({ ...actuales, [name]: undefined }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setCargando(true);
     setError(null);
+
+    const validacion = validarLogin(form);
+    setErrores(validacion);
+    if (Object.keys(validacion).length > 0) return;
+
+    setCargando(true);
     try {
-      await login({ email, password });
-      navigate('/');
+      await login(form);
+      navigate(destino, { replace: true });
     } catch (err) {
-      setError(err.response?.data || 'Credenciales incorrectas.');
+      setError(err.response?.data ?? mensajeDeError(err, 'No se pudo iniciar sesión.'));
     } finally {
       setCargando(false);
     }
   };
 
   return (
-    <div className="container py-5">
-      <div className="card shadow-sm mx-auto" style={{ maxWidth: '420px' }}>
-        <div className="card-body p-4">
-          <h1 className="h4 fw-bold text-center mb-3">Iniciar Sesión</h1>
+    <Container className="py-5">
+      <Card className="shadow-sm mx-auto" style={{ maxWidth: '420px' }}>
+        <Card.Body className="p-4">
+          <h1 className="h4 fw-bold text-center mb-3">Iniciar sesión</h1>
           <AlertaError error={error} onClose={() => setError(null)} />
 
-          <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <label htmlFor="loginEmail" className="form-label">Correo electrónico</label>
-              <input
-                id="loginEmail"
+          <Form onSubmit={handleSubmit} noValidate>
+            <Form.Group className="mb-3" controlId="loginEmail">
+              <Form.Label>Correo electrónico</Form.Label>
+              <Form.Control
+                name="email"
                 type="email"
-                className="form-control"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                placeholder="usuario@duoc.cl"
+                value={form.email}
+                onChange={handleChange}
+                isInvalid={Boolean(errores.email)}
+                autoFocus
                 required
               />
-            </div>
+              <Form.Control.Feedback type="invalid">{errores.email}</Form.Control.Feedback>
+            </Form.Group>
 
-            <div className="mb-3">
-              <label htmlFor="loginPassword" className="form-label">Contraseña</label>
-              <input
-                id="loginPassword"
+            <Form.Group className="mb-3" controlId="loginPassword">
+              <Form.Label>Contraseña</Form.Label>
+              <Form.Control
+                name="password"
                 type="password"
-                className="form-control"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                placeholder="Tu contraseña"
+                value={form.password}
+                onChange={handleChange}
+                isInvalid={Boolean(errores.password)}
                 required
               />
-            </div>
+              <Form.Control.Feedback type="invalid">{errores.password}</Form.Control.Feedback>
+            </Form.Group>
 
-            <button type="submit" className="btn btn-info w-100 fw-semibold" disabled={cargando}>
+            <Button type="submit" variant="info" className="w-100 fw-semibold" disabled={cargando}>
               {cargando ? 'Ingresando...' : 'Ingresar'}
-            </button>
-          </form>
+            </Button>
+          </Form>
 
           <p className="text-center small mt-3 mb-0">
             ¿No tienes cuenta? <Link to="/registro">Regístrate aquí</Link>
           </p>
-        </div>
-      </div>
-    </div>
+        </Card.Body>
+      </Card>
+    </Container>
   );
 }

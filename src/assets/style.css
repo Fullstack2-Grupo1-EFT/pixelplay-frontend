@@ -1,4 +1,4 @@
-/* Pixel & Play: ajustes sobre Bootstrap 5. Los componentes usan las clases de Bootstrap (bg-dark, btn-info...). */
+/* Pixel & Play: ajustes de color sobre Bootstrap 5. Los componentes son de React-Bootstrap (Navbar, Card, Form, Table...). */
 
 :root {
   /* Color primario (precios, botones outline): turquesa oscuro que hace juego con el acento "info" */

@@ -1,13 +1,15 @@
-import React from 'react';
+import { Alert } from 'react-bootstrap';
 
+// error: texto, o el cuerpo de error del backend ({ mensaje } o { detalles: { campo: mensaje } })
 export default function AlertaError({ error, onClose }) {
   if (!error) return null;
 
-  const mensaje = typeof error === 'string' ? error : error.mensaje || error.error || 'Ocurrió un error inesperado';
+  const mensaje =
+    typeof error === 'string' ? error : error.mensaje || error.error || 'Ocurrió un error inesperado';
   const detalles = typeof error === 'object' && error.detalles ? Object.entries(error.detalles) : [];
 
   return (
-    <div className="alert alert-danger alert-dismissible fade show my-3" role="alert">
+    <Alert variant="danger" dismissible={Boolean(onClose)} onClose={onClose} className="my-3" role="alert">
       <strong>Error:</strong> {mensaje}
       {detalles.length > 0 && (
         <ul className="mb-0 mt-2">
@@ -18,9 +20,6 @@ export default function AlertaError({ error, onClose }) {
           ))}
         </ul>
       )}
-      {onClose && (
-        <button type="button" className="btn-close" aria-label="Cerrar" onClick={onClose}></button>
-      )}
-    </div>
+    </Alert>
   );
 }

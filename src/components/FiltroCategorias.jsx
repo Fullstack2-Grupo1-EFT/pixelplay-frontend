@@ -1,26 +1,30 @@
-import React from 'react';
+import { Button } from 'react-bootstrap';
 
 export default function FiltroCategorias({ categorias = [], categoriaSeleccionada, onSeleccionar }) {
+  const esActiva = (id) => String(categoriaSeleccionada ?? '') === String(id ?? '');
+
   return (
-    <div className="d-flex flex-wrap gap-2 mb-4">
-      <button
-        type="button"
-        className={`btn btn-sm ${!categoriaSeleccionada ? 'btn-info fw-bold' : 'btn-outline-secondary'}`}
+    <div className="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filtrar por categoría">
+      <Button
+        size="sm"
+        variant={esActiva(null) ? 'info' : 'outline-secondary'}
+        className={esActiva(null) ? 'fw-bold' : ''}
+        aria-pressed={esActiva(null)}
         onClick={() => onSeleccionar(null)}
       >
         Todas
-      </button>
+      </Button>
       {categorias.map((cat) => (
-        <button
+        <Button
           key={cat.id}
-          type="button"
-          className={`btn btn-sm ${
-            String(categoriaSeleccionada) === String(cat.id) ? 'btn-info fw-bold' : 'btn-outline-secondary'
-          }`}
+          size="sm"
+          variant={esActiva(cat.id) ? 'info' : 'outline-secondary'}
+          className={esActiva(cat.id) ? 'fw-bold' : ''}
+          aria-pressed={esActiva(cat.id)}
           onClick={() => onSeleccionar(cat.id)}
         >
           {cat.nombre}
-        </button>
+        </Button>
       ))}
     </div>
   );

@@ -1,15 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Button, Card, Container, Form, Spinner, Table } from 'react-bootstrap';
+
+import { mensajeDeError } from '../../api/axiosConfig';
 import {
-  obtenerCategorias,
-  crearCategoria,
   actualizarCategoria,
+  crearCategoria,
   eliminarCategoria,
+  obtenerCategorias,
 } from '../../api/entidadService';
 import AlertaError from '../../components/AlertaError';
+import { LIMITES, validarCategoria } from '../../utils/validacionesProducto';
 
 export default function AdminCategoriasPage() {
   const [categorias, setCategorias] = useState([]);
   const [nombre, setNombre] = useState('');
+  const [errorCampo, setErrorCampo] = useState('');
   const [editandoId, setEditandoId] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -17,10 +22,9 @@ export default function AdminCategoriasPage() {
   const cargar = async () => {
     setCargando(true);
     try {
-      const data = await obtenerCategorias();
-      setCategorias(data);
+      setCategorias(await obtenerCategorias());
     } catch (err) {
-      setError(err.response?.data || 'Error al cargar categorías.');
+      setError(err.response?.data ?? mensajeDeError(err, 'Error al cargar categorías.'));
     } finally {
       setCargando(false);
     }
@@ -30,79 +34,95 @@ export default function AdminCategoriasPage() {
     cargar();
   }, []);
 
+  const cancelarEdicion = () => {
+    setEditandoId(null);
+    setNombre('');
+    setErrorCampo('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!nombre.trim()) return;
     setError(null);
+    const validacion = validarCategoria({ nombre });
+    if (validacion.nombre) {
+      setErrorCampo(validacion.nombre);
+      return;
+    }
     try {
       if (editandoId) {
         await actualizarCategoria(editandoId, { nombre: nombre.trim() });
       } else {
         await crearCategoria({ nombre: nombre.trim() });
       }
-      setNombre('');
-      setEditandoId(null);
+      cancelarEdicion();
       await cargar();
     } catch (err) {
-      setError(err.response?.data || 'No se pudo guardar la categoría.');
+      setError(err.response?.data ?? mensajeDeError(err, 'No se pudo guardar la categoría.'));
     }
   };
 
-  const handleEliminar = async (id) => {
-    if (!window.confirm('¿Eliminar esta categoría?')) return;
+  const handleEliminar = async (categoria) => {
+    if (!window.confirm(`¿Eliminar la categoría "${categoria.nombre}"?`)) return;
     setError(null);
     try {
-      await eliminarCategoria(id);
+      await eliminarCategoria(categoria.id);
+      if (editandoId === categoria.id) cancelarEdicion();
       await cargar();
     } catch (err) {
-      setError(err.response?.data || 'No se puede eliminar una categoría con productos asociados.');
+      setError(err.response?.data ?? mensajeDeError(err, 'No se pudo eliminar la categoría.'));
     }
   };
 
   return (
-    <div className="container py-4">
-      <h1 className="h3 fw-bold mb-3">Administración de Categorías</h1>
+    <Container className="py-4">
+      <h1 className="h3 fw-bold mb-3">Administración de categorías</h1>
       <AlertaError error={error} onClose={() => setError(null)} />
 
-      <form onSubmit={handleSubmit} className="row g-2 mb-4" style={{ maxWidth: '500px' }}>
-        <div className="col">
-          <input
-            type="text"
-            className="form-control"
-            placeholder="Nombre de la categoría"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            required
-          />
-        </div>
-        <div className="col-auto d-flex gap-2">
-          <button type="submit" className="btn btn-info fw-semibold">
-            {editandoId ? 'Actualizar' : 'Agregar'}
-          </button>
-          {editandoId && (
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => {
-                setEditandoId(null);
-                setNombre('');
-              }}
-            >
-              Cancelar
-            </button>
-          )}
-        </div>
-      </form>
+      <Card className="p-3 shadow-sm mb-4" style={{ maxWidth: '560px' }}>
+        <Form onSubmit={handleSubmit} noValidate autoComplete="off">
+          <Form.Group controlId="categoriaNombre">
+            <Form.Label>{editandoId ? `Editar categoría #${editandoId}` : 'Nueva categoría'}</Form.Label>
+            <div className="d-flex flex-wrap gap-2 align-items-start">
+              <div className="flex-grow-1">
+                <Form.Control
+                  type="text"
+                  placeholder="Ej.: Juegos de cartas"
+                  maxLength={LIMITES.categoria}
+                  autoComplete="off"
+                  value={nombre}
+                  onChange={(e) => {
+                    setNombre(e.target.value);
+                    setErrorCampo('');
+                  }}
+                  isInvalid={Boolean(errorCampo)}
+                  required
+                />
+                <Form.Control.Feedback type="invalid">{errorCampo}</Form.Control.Feedback>
+              </div>
+              <Button type="submit" variant="info" className="fw-semibold">
+                {editandoId ? 'Actualizar' : 'Agregar'}
+              </Button>
+              {editandoId && (
+                <Button type="button" variant="outline-secondary" onClick={cancelarEdicion}>
+                  Cancelar
+                </Button>
+              )}
+            </div>
+          </Form.Group>
+        </Form>
+      </Card>
 
       {cargando ? (
-        <p>Cargando categorías...</p>
+        <Spinner animation="border" role="status" variant="info">
+          <span className="visually-hidden">Cargando categorías...</span>
+        </Spinner>
       ) : (
-        <table className="table table-hover align-middle" style={{ maxWidth: '600px' }}>
+        <Table hover responsive className="align-middle" style={{ maxWidth: '640px' }}>
           <thead className="table-dark">
             <tr>
-              <th>ID</th>
-              <th>Nombre</th>
-              <th>Acciones</th>
+              <th scope="col">ID</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -110,30 +130,29 @@ export default function AdminCategoriasPage() {
               <tr key={cat.id}>
                 <td>{cat.id}</td>
                 <td>{cat.nombre}</td>
-                <td className="d-flex gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-outline-primary btn-sm"
-                    onClick={() => {
-                      setEditandoId(cat.id);
-                      setNombre(cat.nombre);
-                    }}
-                  >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-outline-danger btn-sm"
-                    onClick={() => handleEliminar(cat.id)}
-                  >
-                    Eliminar
-                  </button>
+                <td>
+                  <div className="d-flex gap-2">
+                    <Button
+                      variant="outline-primary"
+                      size="sm"
+                      onClick={() => {
+                        setEditandoId(cat.id);
+                        setNombre(cat.nombre);
+                        setErrorCampo('');
+                      }}
+                    >
+                      Editar
+                    </Button>
+                    <Button variant="outline-danger" size="sm" onClick={() => handleEliminar(cat)}>
+                      Eliminar
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
-    </div>
+    </Container>
   );
 }

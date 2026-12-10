@@ -1,18 +1,20 @@
-import React from 'react';
+import { Alert, Col, Row } from 'react-bootstrap';
+
 import ProductCard from './ProductCard';
 
+// Grilla responsiva: 1 columna en celular, 2 en tablet, 3 y 4 en escritorio
 export default function ProductGrid({ productos = [], mensajeVacio = 'No hay productos disponibles.' }) {
   if (!productos || productos.length === 0) {
-    return <div className="alert alert-secondary text-center my-4">{mensajeVacio}</div>;
+    return <Alert variant="secondary" className="text-center my-4">{mensajeVacio}</Alert>;
   }
 
   return (
-    <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+    <Row xs={1} sm={2} md={3} lg={4} className="g-4">
       {productos.map((producto) => (
-        <div className="col" key={producto.id}>
+        <Col key={producto.id}>
           <ProductCard producto={producto} />
-        </div>
+        </Col>
       ))}
-    </div>
+    </Row>
   );
 }

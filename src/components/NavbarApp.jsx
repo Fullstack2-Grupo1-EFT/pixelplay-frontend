@@ -1,14 +1,14 @@
-import React from 'react';
+import { Badge, Button, Container, Nav, Navbar, NavDropdown } from 'react-bootstrap';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
+// Navbar de React-Bootstrap: en pantallas menores a "lg" se colapsa en el botón hamburguesa
 export default function NavbarApp() {
-  const { usuario, logout } = useAuth();
-  const { items } = useCart();
+  const { usuario, esAdmin, logout } = useAuth();
+  const { totalUnidades } = useCart();
   const navigate = useNavigate();
-
-  const totalItems = items.reduce((acc, item) => acc + item.cantidad, 0);
 
   const handleLogout = () => {
     logout();
@@ -16,82 +16,57 @@ export default function NavbarApp() {
   };
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
-      <div className="container">
-        <Link className="navbar-brand fw-bold text-info" to="/">
+    <Navbar bg="dark" data-bs-theme="dark" expand="lg" collapseOnSelect className="shadow-sm" as="header">
+      <Container>
+        <Navbar.Brand as={Link} to="/" className="fw-bold text-info">
           Pixel &amp; Play
-        </Link>
+        </Navbar.Brand>
 
-        <button
-          className="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarPixelPlay"
-          aria-controls="navbarPixelPlay"
-          aria-expanded="false"
-          aria-label="Alternar navegación"
-        >
-          <span className="navbar-toggler-icon"></span>
-        </button>
+        <Navbar.Toggle aria-controls="navbarPixelPlay" aria-label="Alternar navegación" />
 
-        <div className="collapse navbar-collapse" id="navbarPixelPlay">
-          <ul className="navbar-nav me-auto mb-2 mb-lg-0">
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/">Inicio</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/productos">Catálogo</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/contacto">Contacto</NavLink>
-            </li>
+        <Navbar.Collapse id="navbarPixelPlay">
+          <Nav as="nav" className="me-auto" aria-label="Navegación principal">
+            <Nav.Link as={NavLink} to="/" end eventKey="inicio">Inicio</Nav.Link>
+            <Nav.Link as={NavLink} to="/productos" eventKey="productos">Catálogo</Nav.Link>
+            <Nav.Link as={NavLink} to="/contacto" eventKey="contacto">Contacto</Nav.Link>
 
-            {usuario?.rol === 'ADMIN' && (
-              <li className="nav-item dropdown">
-                <a
-                  className="nav-link dropdown-toggle text-warning"
-                  href="#admin"
-                  role="button"
-                  data-bs-toggle="dropdown"
-                  aria-expanded="false"
-                >
-                  Administración
-                </a>
-                <ul className="dropdown-menu">
-                  <li><Link className="dropdown-item" to="/admin/productos">Productos</Link></li>
-                  <li><Link className="dropdown-item" to="/admin/categorias">Categorías</Link></li>
-                  <li><Link className="dropdown-item" to="/admin/usuarios">Usuarios</Link></li>
-                </ul>
-              </li>
+            {esAdmin && (
+              <NavDropdown title={<span className="text-warning">Administración</span>} id="menuAdmin">
+                <NavDropdown.Item as={Link} to="/admin/productos" eventKey="admin-productos">Productos</NavDropdown.Item>
+                <NavDropdown.Item as={Link} to="/admin/categorias" eventKey="admin-categorias">Categorías</NavDropdown.Item>
+                <NavDropdown.Item as={Link} to="/admin/usuarios" eventKey="admin-usuarios">Usuarios</NavDropdown.Item>
+              </NavDropdown>
             )}
-          </ul>
+          </Nav>
 
-          <div className="d-flex align-items-center gap-2">
-            <Link to="/carrito" className="btn btn-outline-info position-relative">
+          <div className="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
+            <Button as={Link} to="/carrito" variant="outline-info">
               Carrito
-              {totalItems > 0 && (
-                <span className="badge bg-danger ms-2">{totalItems}</span>
+              {totalUnidades > 0 && (
+                <Badge bg="danger" className="ms-2" aria-label={`${totalUnidades} unidades en el carrito`}>
+                  {totalUnidades}
+                </Badge>
               )}
-            </Link>
+            </Button>
 
             {usuario ? (
               <>
-                <Link to="/perfil" className="btn btn-outline-light">
+                <Button as={Link} to="/perfil" variant="outline-light">
                   {usuario.nombre}
-                </Link>
-                <button onClick={handleLogout} className="btn btn-danger btn-sm">
+                </Button>
+                <Button variant="danger" size="sm" onClick={handleLogout}>
                   Salir
-                </button>
+                </Button>
               </>
             ) : (
               <>
-                <Link to="/login" className="btn btn-outline-light">Ingresar</Link>
-                <Link to="/registro" className="btn btn-info">Registrarse</Link>
+                <Button as={Link} to="/login" variant="outline-light">Ingresar</Button>
+                <Button as={Link} to="/registro" variant="info">Registrarse</Button>
               </>
             )}
           </div>
-        </div>
-      </div>
-    </nav>
+        </Navbar.Collapse>
+      </Container>
+    </Navbar>
   );
 }

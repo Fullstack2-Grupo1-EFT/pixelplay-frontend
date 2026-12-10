@@ -1,104 +1,117 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Alert, Button, Card, Container, Form } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
+
+import { mensajeDeError } from '../api/axiosConfig';
 import { registrarUsuario } from '../api/authService';
-import { validarRegistroUsuario } from '../utils/validacionesUsuario';
 import AlertaError from '../components/AlertaError';
+import { validarRegistroUsuario } from '../utils/validacionesUsuario';
+
+const VACIO = { nombre: '', email: '', password: '', confirmacion: '' };
 
 export default function RegistroPage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ nombre: '', email: '', password: '' });
+  const [form, setForm] = useState(VACIO);
   const [erroresCampo, setErroresCampo] = useState({});
   const [errorApi, setErrorApi] = useState(null);
   const [cargando, setCargando] = useState(false);
+  const [creado, setCreado] = useState(false);
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm((actual) => ({ ...actual, [name]: value }));
+    if (erroresCampo[name]) setErroresCampo((actuales) => ({ ...actuales, [name]: undefined }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorApi(null);
 
-    const validacion = validarRegistroUsuario ? validarRegistroUsuario(form) : {};
-    if (Object.keys(validacion).length > 0) {
-      setErroresCampo(validacion);
-      return;
-    }
-    setErroresCampo({});
+    // Mismas reglas que el backend: el usuario ve el error antes de enviar
+    const validacion = validarRegistroUsuario(form);
+    setErroresCampo(validacion);
+    if (Object.keys(validacion).length > 0) return;
 
     setCargando(true);
     try {
-      await registrarUsuario(form);
-      navigate('/login');
+      await registrarUsuario({ nombre: form.nombre, email: form.email, password: form.password });
+      setCreado(true);
+      setTimeout(() => navigate('/login'), 1500);
     } catch (err) {
-      setErrorApi(err.response?.data || 'No se pudo completar el registro.');
+      setErrorApi(err.response?.data ?? mensajeDeError(err, 'No se pudo completar el registro.'));
     } finally {
       setCargando(false);
     }
   };
 
+  const campo = (nombre) => ({
+    name: nombre,
+    value: form[nombre],
+    onChange: handleChange,
+    isInvalid: Boolean(erroresCampo[nombre]),
+    required: true,
+  });
+
   return (
-    <div className="container py-5">
-      <div className="card shadow-sm mx-auto" style={{ maxWidth: '460px' }}>
-        <div className="card-body p-4">
-          <h1 className="h4 fw-bold text-center mb-3">Crear Cuenta</h1>
+    <Container className="py-5">
+      <Card className="shadow-sm mx-auto" style={{ maxWidth: '460px' }}>
+        <Card.Body className="p-4">
+          <h1 className="h4 fw-bold text-center mb-3">Crear cuenta</h1>
           <AlertaError error={errorApi} onClose={() => setErrorApi(null)} />
+          {creado && <Alert variant="success">Cuenta creada. Te llevamos a iniciar sesión...</Alert>}
 
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="mb-3">
-              <label htmlFor="regNombre" className="form-label">Nombre completo</label>
-              <input
-                id="regNombre"
-                name="nombre"
-                type="text"
-                className={`form-control ${erroresCampo.nombre ? 'is-invalid' : ''}`}
-                value={form.nombre}
-                onChange={handleChange}
-                required
-              />
-              {erroresCampo.nombre && <div className="invalid-feedback">{erroresCampo.nombre}</div>}
-            </div>
+          <Form onSubmit={handleSubmit} noValidate>
+            <Form.Group className="mb-3" controlId="regNombre">
+              <Form.Label>Nombre completo</Form.Label>
+              <Form.Control type="text" autoComplete="name" placeholder="Ej.: Ana Rojas" {...campo('nombre')} />
+              <Form.Control.Feedback type="invalid">{erroresCampo.nombre}</Form.Control.Feedback>
+            </Form.Group>
 
-            <div className="mb-3">
-              <label htmlFor="regEmail" className="form-label">Correo electrónico</label>
-              <input
-                id="regEmail"
-                name="email"
+            <Form.Group className="mb-3" controlId="regEmail">
+              <Form.Label>Correo electrónico</Form.Label>
+              <Form.Control
                 type="email"
+                autoComplete="email"
                 placeholder="usuario@duoc.cl o @gmail.com"
-                className={`form-control ${erroresCampo.email ? 'is-invalid' : ''}`}
-                value={form.email}
-                onChange={handleChange}
-                required
+                {...campo('email')}
               />
-              {erroresCampo.email && <div className="invalid-feedback">{erroresCampo.email}</div>}
-            </div>
+              <Form.Control.Feedback type="invalid">{erroresCampo.email}</Form.Control.Feedback>
+            </Form.Group>
 
-            <div className="mb-3">
-              <label htmlFor="regPassword" className="form-label">Contraseña</label>
-              <input
-                id="regPassword"
-                name="password"
+            <Form.Group className="mb-3" controlId="regPassword">
+              <Form.Label>Contraseña</Form.Label>
+              <Form.Control
                 type="password"
-                className={`form-control ${erroresCampo.password ? 'is-invalid' : ''}`}
-                value={form.password}
-                onChange={handleChange}
-                required
+                autoComplete="new-password"
+                placeholder="Mínimo 8 caracteres"
+                aria-describedby="ayudaPassword"
+                {...campo('password')}
               />
-              <div className="form-text">Mínimo 8 caracteres, una mayúscula y un número.</div>
-              {erroresCampo.password && <div className="invalid-feedback">{erroresCampo.password}</div>}
-            </div>
+              <Form.Text id="ayudaPassword" muted>Mínimo 8 caracteres, una mayúscula y un número.</Form.Text>
+              <Form.Control.Feedback type="invalid">{erroresCampo.password}</Form.Control.Feedback>
+            </Form.Group>
 
-            <button type="submit" className="btn btn-info w-100 fw-semibold" disabled={cargando}>
+            <Form.Group className="mb-3" controlId="regConfirmacion">
+              <Form.Label>Repetir contraseña</Form.Label>
+              <Form.Control
+                type="password"
+                autoComplete="new-password"
+                placeholder="Repite la contraseña"
+                {...campo('confirmacion')}
+              />
+              <Form.Control.Feedback type="invalid">{erroresCampo.confirmacion}</Form.Control.Feedback>
+            </Form.Group>
+
+            <Button type="submit" variant="info" className="w-100 fw-semibold" disabled={cargando || creado}>
               {cargando ? 'Registrando...' : 'Registrarse'}
-            </button>
-          </form>
+            </Button>
+          </Form>
 
           <p className="text-center small mt-3 mb-0">
             ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
           </p>
-        </div>
-      </div>
-    </div>
+        </Card.Body>
+      </Card>
+    </Container>
   );
 }
